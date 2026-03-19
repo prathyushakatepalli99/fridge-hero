@@ -23,12 +23,12 @@ exports.handler = async function (event) {
     return { statusCode: 400, body: JSON.stringify({ error: "All 3 ingredients are required." }) };
   }
 
-  const prompt = `Act as a world-class Michelin-starred chef.
+  const prompt = `You are a creative Indian chef who specialises in traditional and fusion Indian cuisine.
 I have these 3 ingredients: ${ing1}, ${ing2}, ${ing3}.
-Create ONE extraordinary dish using them.
+Create ONE authentic Indian dish using them.
 Respond ONLY with a JSON object in this exact format (no markdown, no extra text):
 {
-  "dishName": "Elegant name for the dish",
+  "dishName": "Name of the Indian dish",
   "steps": [
     "Step 1: detailed instruction",
     "Step 2: detailed instruction",
@@ -62,18 +62,31 @@ Respond ONLY with a JSON object in this exact format (no markdown, no extra text
     const data = await response.json();
     const raw = data?.choices?.[0]?.message?.content || "";
 
-    // Strip possible markdown fences
     const clean = raw.replace(/```json|```/gi, "").trim();
 
     let parsed;
-    try { parsed = JSON.parse(clean); }
-    catch { return { statusCode: 500, body: JSON.stringify({ error: "Could not parse recipe. Try again!" }) }; }
+    try {
+      parsed = JSON.parse(clean);
+    } catch {
+      return {
+        statusCode: 500,
+        body: JSON.stringify({ error: "Could not parse recipe. Try again!" }),
+      };
+    }
+
+    if (!parsed.dishName || !Array.isArray(parsed.steps) || parsed.steps.length < 3) {
+      return {
+        statusCode: 500,
+        body: JSON.stringify({ error: "Incomplete recipe received. Try again!" }),
+      };
+    }
 
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(parsed),
     };
+
   } catch (err) {
     return {
       statusCode: 500,
